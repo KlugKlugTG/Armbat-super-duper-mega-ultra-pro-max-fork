@@ -5004,10 +5004,22 @@ struct JniBridge::Impl {
         HleCall call(machine_ref, arena);
         if (index < jni_calls.size() && !seen[index].load(std::memory_order_relaxed) &&
             !seen[index].exchange(true, std::memory_order_relaxed)) {
+            const char* entry = EnvName(index);
             ARMBAT_LOG_INFO("Armbat",
-                                "env call #%zu tid=%d r0=0x%08x r1=0x%08x r2=0x%08x r3=0x%08x", index,
-                                ::gettid(), machine_ref.Reg(0), machine_ref.Reg(1),
-                                machine_ref.Reg(2), machine_ref.Reg(3));
+                            "env call #%zu (%s) tid=%d r0=0x%08x r1=0x%08x r2=0x%08x r3=0x%08x",
+                            index, entry != nullptr ? entry : "unknown", ::gettid(),
+                            machine_ref.Reg(0), machine_ref.Reg(1), machine_ref.Reg(2),
+                            machine_ref.Reg(3));
+            if (index == JNI_IDX(CallStaticVoidMethod) ||
+                index == JNI_IDX(CallStaticVoidMethodV) ||
+                index == JNI_IDX(CallStaticVoidMethodA)) {
+                const MethodRef* method = MethodAt(machine_ref.Reg(2));
+                if (method != nullptr) {
+                    ARMBAT_LOG_INFO("Armbat", "jni: first %s invokes %s%s from %s",
+                                    entry, method->name.c_str(), method->signature.c_str(),
+                                    DescribeGuestAddress(current_env_lr).c_str());
+                }
+            }
         }
         {
             // The ring keeps the call's table index and the pc; the name is

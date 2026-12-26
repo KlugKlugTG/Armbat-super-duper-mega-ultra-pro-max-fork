@@ -3229,6 +3229,8 @@ class GuestLauncher(
             return true
         }
         hosted.finished = true
+        val callers = Throwable().stackTrace.drop(1).take(12).joinToString(" <- ")
+        ArmbatLog.i(TAG, "guest finish requested for ${activity.javaClass.name}: $callers")
         // Activity.isFinishing reads this field, and the platform would have set
         // it: an archive that checks it after finish() has to see the truth.
         // Written from native, since the non-SDK policy denies this
