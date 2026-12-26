@@ -1392,6 +1392,21 @@ struct GuestContainer::Impl {
             // framework hands its Java half absolute host paths, and mapping
             // those again would nest the guest's tree inside itself.
             if (!guest_shared_root.empty()) {
+                // Earn to Die asks Marmalade to look in getFilesDir() for its
+                // data archive. Imported expansion files live in the separate
+                // external files directory. Preserve a private copy if present.
+                if (guest_package == "com.notdoppler.earntodie" &&
+                    guest_external_root != data_root &&
+                    path == data_root + "/files/data_android.dz") {
+                    std::error_code error;
+                    if (!std::filesystem::exists(path, error) && !error) {
+                        const std::string external_archive =
+                            guest_external_root + "/files/data_android.dz";
+                        if (std::filesystem::is_regular_file(external_archive, error)) {
+                            return external_archive;
+                        }
+                    }
+                }
                 if (path == guest_shared_root ||
                     path.compare(0, host_shared_dir.size(), host_shared_dir) == 0) {
                     return path;
